@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebOS 2026 Game Suite — Universal Harness</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="harness-header">
+    <div class="harness-brand">
+      <span class="logo-icon">🪐</span>
+      <span class="brand-title">WebOS Games Harness</span>
+      <span class="build-tag">2026 Standards</span>
+    </div>
+
+    <div class="harness-controls">
+      <div class="control-group">
+        <label for="game-select">Game:</label>
+        <select id="game-select">
+          <optgroup label="Tabletop & Brain (8)">
+            <option value="solitaire" selected>Solitaire Table</option>
+            <option value="chess-study">Chess Study</option>
+            <option value="memory-garden">Memory Garden</option>
+            <option value="story-cards">Story Cards</option>
+            <option value="marble-works">Marble Works</option>
+            <option value="expression-puppet">Expression Puppet</option>
+            <option value="owl-companion">Owl Companion</option>
+            <option value="reactive-control-desk">Reactive Control Desk</option>
+          </optgroup>
+          <optgroup label="2D Arcade & Strategy (7)">
+            <option value="falling-blocks">Falling Blocks (Polyomino)</option>
+            <option value="snake-garden">Snake Garden</option>
+            <option value="lantern-leap">Lantern Leap</option>
+            <option value="rhythm-garden">Rhythm Garden</option>
+            <option value="sky-courier">Sky Courier</option>
+            <option value="crystal-defense">Crystal Defense</option>
+            <option value="garden-defense">Garden Defense</option>
+          </optgroup>
+          <optgroup label="3D & Physics (13)">
+            <option value="gravity-pinball">Gravity Pinball (Three.js + Rapier)</option>
+            <option value="stack-balance">Stack & Balance (Three.js + Rapier)</option>
+            <option value="sling-targets">Sling Targets (Three.js + Rapier)</option>
+            <option value="kinetic-relay">Kinetic Relay (Three.js + Rapier)</option>
+            <option value="physics-playground">Physics Playground (Rapier)</option>
+            <option value="tabletop-bot-arena">Tabletop Bot Arena</option>
+            <option value="clockwork-quest">Clockwork Quest (Babylon.js)</option>
+            <option value="clockwork-room">Clockwork Room (Babylon.js)</option>
+            <option value="drone-circuit">Drone Circuit (Babylon.js)</option>
+            <option value="orbital-courier">Orbital Courier (Babylon.js)</option>
+            <option value="pocket-golf">Pocket Golf (Babylon.js + Havok)</option>
+            <option value="pocket-rally">Pocket Rally</option>
+            <option value="target-garden">Target Garden (Babylon.js)</option>
+          </optgroup>
+          <optgroup label="Educational Cores (7)">
+            <option value="fraction-farm">Fraction Farm</option>
+            <option value="market-math">Market Math</option>
+            <option value="math-path">Math Path</option>
+            <option value="pocket-conquest">Pocket Conquest</option>
+            <option value="rule-detective">Rule Detective</option>
+            <option value="tile-islands">Tile Islands</option>
+            <option value="word-weaver">Word Weaver</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Display Tier:</label>
+        <div class="btn-group" role="group" aria-label="Resolution Tiers">
+          <button id="tier-phone" class="btn" title="Phone (< 768px)">📱 Phone (390×780)</button>
+          <button id="tier-desktop" class="btn active" title="1080p Desktop">🖥️ 1080p (960×640)</button>
+          <button id="tier-4k" class="btn" title="4K UHD Scaling">📺 4K UHD (1600×1000)</button>
+          <button id="tier-fluid" class="btn" title="Full Window Fit">↔️ Responsive</button>
+        </div>
+      </div>
+
+      <div class="control-group actions">
+        <button id="btn-remount" class="btn btn-primary" title="Restart / Remount current game">🔄 Remount</button>
+        <button id="btn-unmount" class="btn btn-secondary" title="Test Dispose Lifecycle">⏹ Unmount</button>
+      </div>
+    </div>
+
+    <div class="harness-metrics">
+      <span class="metric" id="fps-counter">60 FPS</span>
+      <span class="metric" id="tier-indicator">Desktop Tier</span>
+    </div>
+  </header>
+
+  <main class="harness-stage">
+    <div class="stage-viewport tier-desktop" id="stage-viewport">
+      <div class="window focused" id="mock-window" data-window="game-harness">
+        <div class="window-titlebar">
+          <div class="window-caption" id="window-title">Solitaire Table</div>
+          <div class="window-controls">
+            <span class="win-btn minimize" title="Minimize">−</span>
+            <span class="win-btn maximize" title="Maximize">□</span>
+            <span class="win-btn close" title="Close">✕</span>
+          </div>
+        </div>
+        <div class="window-body" id="mount-host">
+          <!-- Game will mount here -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="harness-footer">
+    <div class="log-stream" id="log-stream">Harness ready. Loading default game...</div>
+    <div class="host-status" id="host-status">Host Status: Ready</div>
+  </footer>
+
+  <script type="module">
+    import { createMockHost } from './host.js';
+
+    let currentApp = null;
+    let abortController = null;
+    let currentTier = 'desktop';
+
+    const gameSelect = document.getElementById('game-select');
+    const mountHost = document.getElementById('mount-host');
+    const windowTitle = document.getElementById('window-title');
+    const stageViewport = document.getElementById('stage-viewport');
+    const logStream = document.getElementById('log-stream');
+    const gameStyle = document.createElement('link');
+    gameStyle.rel = 'stylesheet';
+    const tierIndicator = document.getElementById('tier-indicator');
+
+    function log(msg, isError = false) {
+      console.log(`[Harness] ${msg}`);
+      logStream.textContent = msg;
+      if (isError) {
+        logStream.style.color = '#ff6b6b';
+      } else {
+        logStream.style.color = '#a0aec0';
+      }
+    }
+
+    async function mountGame(gameId) {
+      mountHost.dataset.state = 'loading';
+      if (currentApp) {
+        log(`Unmounting previous game...`);
+        try {
+          currentApp.dispose();
+        } catch (e) {
+          console.warn('Dispose error', e);
+        }
+        currentApp = null;
+        if (abortController) {
+          abortController.abort();
+        }
+      }
+
+      mountHost.replaceChildren();
+      gameStyle.remove();
+      abortController?.abort();
+      const controller = abortController = new AbortController();
+
+      const host = createMockHost(gameId, controller.signal);
+      windowTitle.textContent = gameSelect.options[gameSelect.selectedIndex].text;
+      log(`Mounting ${gameId}...`);
+
+      try {
+        // Dynamic import of bundled module
+        const moduleUrl = `./dist/${gameId}/index.mjs?t=${Date.now()}`;
+        const mod = await import(moduleUrl);
+        if (controller.signal.aborted) return;
+        if (typeof mod.mount !== 'function') {
+          throw new Error(`Module for ${gameId} does not export a mount() function.`);
+        }
+
+        const result = mod.mount(host);
+        if (!(result?.element instanceof Element) || typeof result.dispose !== 'function') {
+          result?.dispose?.();
+          throw new Error('Expected a game element and a dispose function.');
+        }
+        currentApp = result;
+        gameStyle.href = `./dist/${gameId}/index.css`;
+        document.head.append(gameStyle);
+        if (result && result.element) {
+          mountHost.appendChild(result.element);
+        }
+        mountHost.dataset.state = 'mounted';
+        log(`✓ ${gameId} mounted successfully.`);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        mountHost.dataset.state = 'failed';
+        log(`✗ Failed to load ${gameId}: ${err.message}`, true);
+        console.error(err);
+      }
+    }
+
+    // Tier Switching
+    function setTier(tier) {
+      currentTier = tier;
+      stageViewport.className = `stage-viewport tier-${tier}`;
+      document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+      const activeBtn = document.getElementById(`tier-${tier}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      const labels = {
+        'phone': 'Phone (< 768px)',
+        'desktop': 'Desktop (1080p)',
+        '4k': '4K UHD (2560px+)',
+        'fluid': 'Fluid Responsive'
+      };
+      tierIndicator.textContent = labels[tier] || tier;
+      log(`Switched to ${labels[tier]} mode.`);
+
+      // Trigger ResizeObserver in mounted game
+      window.dispatchEvent(new Event('resize'));
+    }
+
+    document.getElementById('tier-phone').addEventListener('click', () => setTier('phone'));
+    document.getElementById('tier-desktop').addEventListener('click', () => setTier('desktop'));
+    document.getElementById('tier-4k').addEventListener('click', () => setTier('4k'));
+    document.getElementById('tier-fluid').addEventListener('click', () => setTier('fluid'));
+
+    gameSelect.addEventListener('change', () => mountGame(gameSelect.value));
+    document.getElementById('btn-remount').addEventListener('click', () => mountGame(gameSelect.value));
+    document.getElementById('btn-unmount').addEventListener('click', () => {
+      abortController?.abort();
+      currentApp?.dispose();
+      currentApp = null;
+      gameStyle.remove();
+      mountHost.replaceChildren();
+      mountHost.dataset.state = 'closed';
+      log('Game closed.');
+    });
+
+    // FPS Meter
+    let frames = 0, lastTime = performance.now();
+    function tickFPS(now) {
+      frames++;
+      if (now - lastTime >= 1000) {
+        document.getElementById('fps-counter').textContent = `${frames} FPS`;
+        frames = 0;
+        lastTime = now;
+      }
+      requestAnimationFrame(tickFPS);
+    }
+    requestAnimationFrame(tickFPS);
+
+    const requested = new URLSearchParams(location.search).get('game');
+    if ([...gameSelect.options].some(option => option.value === requested)) gameSelect.value = requested;
+    mountGame(gameSelect.value);
+  </script>
+</body>
+</html>

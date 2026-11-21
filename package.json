@@ -1,0 +1,39 @@
+{
+  "name": "webos-game-harness",
+  "version": "1.0.0",
+  "description": "Universal Standalone Harness for WebOS 2026 Game Suite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "build": "node build.mjs all",
+    "test:browser": "node test_browser.mjs all"
+  },
+  "keywords": [
+    "webos",
+    "games",
+    "harness",
+    "browser-testing",
+    "responsive",
+    "4k",
+    "threejs",
+    "babylonjs",
+    "phaser"
+  ],
+  "author": "The Architect & Antigravity",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "9.33.1",
+    "@babylonjs/havok": "1.3.14",
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@rive-app/canvas": "2.49.0",
+    "chess.js": "1.4.0",
+    "esbuild": "0.28.2",
+    "phaser": "4.2.1",
+    "puppeteer-core": "25.17.0",
+    "three": "0.187.0"
+  }
+}

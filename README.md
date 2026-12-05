@@ -72,3 +72,9 @@ The source was brought forward from the local harness snapshot `8ec838942df90a1c
 * `rule-detective` — Inductive Pattern Recognition
 * `tile-islands` — Hexagonal Territory Exploration
 * `word-weaver` — Anagram & Vocabulary Web Puzzle
+
+Robot Workbench's browser test also checks that its geometry visibly moves and
+its SO-ARM102 base joint clamps. The default Chromium test uses SwiftShader.
+On a test display with a different supported ANGLE renderer, set
+`CHROME_HEADFUL=1` and `CHROME_ANGLE=vulkan` before running
+`node test_browser.mjs robot-workbench`.

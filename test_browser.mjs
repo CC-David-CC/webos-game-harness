@@ -22,8 +22,13 @@ const tiers = {
 const expectedFrames = { phone: [390,780], desktop: [960,640], '4k': [1440,900] };
 let browser;
 try {
-  browser = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: true,
-    args: ['--disable-dev-shm-usage', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disk-cache-size=33554432'] });
+  const angle = process.env.CHROME_ANGLE ?? 'swiftshader';
+  browser = await puppeteer.launch({
+    executablePath: process.env.CHROME_BIN,
+    headless: process.env.CHROME_HEADFUL !== '1',
+    args: ['--disable-dev-shm-usage', '--enable-unsafe-swiftshader', '--use-angle=' + angle,
+      '--disk-cache-size=33554432', ...(angle === 'swiftshader' ? [] : ['--use-gl=angle'])],
+  });
   for (const game of games) {
     const page = await browser.newPage();
     const errors = [];
@@ -43,7 +48,13 @@ try {
       if (game === 'robot-workbench') {
         const joint = '::-p-xpath(//label[contains(., "base_to_link1")]/input)';
         await page.waitForSelector(joint);
-        const view = await page.$('.robotbench canvas');
+        const view = await page.waitForSelector('.robotbench canvas', {timeout: 10000});
+        row.browser = await browser.version();
+        row.renderer = await view.evaluate(canvas => {
+          const gl = canvas.getContext('webgl2');
+          const info = gl.getExtension('WEBGL_debug_renderer_info');
+          return gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+        });
         const before = await view.screenshot();
         await page.$eval(joint, input => {
           input.value = String(Number(input.max) + 100);

@@ -34,4 +34,5 @@ export const GAMES = [
   'sling-targets',
   'stack-balance',
   'target-garden',
+  'robot-workbench',
 ];

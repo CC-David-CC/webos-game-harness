@@ -40,6 +40,22 @@ try {
       await page.goto(`${origin}/?game=${game}`, {waitUntil: 'domcontentloaded'});
       await page.waitForFunction(id => document.querySelector('#game-select')?.value === id &&
          document.querySelector('#mount-host')?.dataset.state === 'mounted', {timeout: 25000}, game);
+      if (game === 'robot-workbench') {
+        const joint = '::-p-xpath(//label[contains(., "base_to_link1")]/input)';
+        await page.waitForSelector(joint);
+        const view = await page.$('.robotbench canvas');
+        const before = await view.screenshot();
+        await page.$eval(joint, input => {
+          input.value = String(Number(input.max) + 100);
+          input.dispatchEvent(new Event('change', {bubbles: true}));
+        });
+        row.joint = await page.$eval(joint, input => ({value: Number(input.value), limit: Number(input.max)}));
+        if (Math.abs(row.joint.value - row.joint.limit) > 1e-8) throw Error('Robot joint did not clamp.');
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        if (Buffer.from(before).equals(Buffer.from(await view.screenshot()))) {
+          throw Error('Robot geometry did not move.');
+        }
+      }
       for (const [tier, size] of Object.entries(tiers)) {
         await page.setViewport(size);
         await page.click(`#tier-${tier}`);
